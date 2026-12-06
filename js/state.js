@@ -11,6 +11,9 @@ export const S = {
   duty: null,        // לוח תורנות השמירה (מ-adgordon), לזיהוי שמות שלא שויכו
   tcons: null,       // tcons/*: אילוצים ומשרה שנשמרו כאן (uid -> רשומה). אין רשומה = כמו בלוח המערכות
   tconsErr: false,   // המאגר סירב לקרוא tcons (הכללים עוד לא עודכנו)
+  versions: null,    // ttversions/*: גרסאות מערכת (טיוטות) {id: {name, status, teachers, constraints, ...}}
+  versionsErr: false,
+  ver: (() => { try { return JSON.parse(localStorage.getItem("guVer")) || "published"; } catch (e) { return "published"; } })(),   // הגרסה המוצגת
   err: ""
 };
 const subs = new Set();

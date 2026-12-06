@@ -7,6 +7,9 @@ import {isAdmin, groups, people, person, authOn, authOf, loginState, roleLabel, 
 import {onboardUrl} from "./hash.js";
 import {empty, tags, avatar, tryDo} from "./ui.js";
 import {editPerson, editGroups} from "./edit.js";
+import {versionList, curVer, verData, workVer, personChanges, PUB} from "./cons.js";
+import {saveVersions, deleteVersion} from "./data.js";
+import {ls} from "./util.js";
 import {exportFile, importFile} from "./excel.js";
 
 const V = {q: "", flt: "", mode: window.innerWidth >= 900 ? "table" : "cards"};
@@ -15,7 +18,7 @@ const el = $("view");
 function shown() {
   const s = V.q.trim().toLowerCase();
   return people().filter(p => {
-    if (V.flt === "!none" ? p.groups.length : V.flt === "!login" ? loginState(p).ok : V.flt && !p.groups.includes(V.flt)) return false;
+    if (V.flt === "!none" ? p.groups.length : V.flt === "!login" ? loginState(p).ok : V.flt === "!chg" ? !personChanges(p).length : V.flt && !p.groups.includes(V.flt)) return false;
     return !s || [p.full, p.name, p.phone, authOf(p.uid).email || "", authOf(p.uid).tz || "", ...p.aliases].some(t => t.toLowerCase().includes(s));
   });
 }
@@ -31,9 +34,20 @@ function pendingHtml() {
       '<span dir="ltr">' + esc([r.email, r.phone].filter(Boolean).join(" · ")) + '</span><span class="none">קבוצות: ' + esc(g(r.groups)) + '</span></div>' +
       '<div class="pact"><button type="button" class="btn small" data-act="papprove">אישור</button><button type="button" class="btn ghost small" data-act="preject">דחייה</button></div></div>').join("") + "</div></div>";
 }
+// בחירת גרסת המערכת: המפורסמת (מה שהמורים רואים) או טיוטה. רק ההנהלה רואה את הטיוטות; לא מתפרסם לאף אחד.
+function verHtml() {
+  const list = versionList(), cur = curVer(), n = cur === PUB ? 0 : people().filter(p => personChanges(p).length).length;
+  return '<div class="card verbar"><label for="versel"><i class="fa-solid fa-code-branch"></i> גרסת המערכת</label>' +
+    '<select id="versel">' + list.map(v => '<option value="' + esc(v.id) + '"' + (v.id === cur ? " selected" : "") + ">" + esc(v.name) + (v.id === PUB ? " (מה שהמורים רואים)" : v.id === workVer() ? " (בעבודה)" : "") + "</option>").join("") + "</select>" +
+    (cur === PUB ? '<span class="hint">' + (list.length > 1 ? "אפשר לבחור גרסה בעבודה ולראות מה משתנה לכל איש צוות." : "אין עדיין גרסה בעבודה.") + "</span>"
+      : '<span class="hint">טיוטה - רק ההנהלה רואה אותה. ' + n + " אנשי צוות עם שינויים.</span>") +
+    '<span class="grow"></span><button type="button" class="btn ghost small" data-act="vupload"><i class="fa-solid fa-upload"></i> העלאת קובץ גרסאות…</button>' +
+    (cur !== PUB ? '<button type="button" class="btn ghost small" data-act="vdel" title="מחיקת הטיוטה מהמאגר"><i class="fa-solid fa-trash-can"></i></button>' : "") +
+    (S.versionsErr ? '<p class="err">אין עדיין גישה לגרסאות במאגר - צריך לעדכן את כללי ההרשאות.</p>' : "") + "</div>";
+}
 function topHtml() {
   const sug = suggestGroups();
-  return pendingHtml() + (DEMO ? '<div class="demo"><b>מצב הדגמה.</b> שמות בדויים שנשמרים רק בדפדפן הזה.</div>' : "") +
+  return verHtml() + pendingHtml() + (DEMO ? '<div class="demo"><b>מצב הדגמה.</b> שמות בדויים שנשמרים רק בדפדפן הזה.</div>' : "") +
     (S.err ? '<div class="err" role="alert">' + esc(S.err) + "</div>" : "") +
     (S.auth && !authOn() ? '<div class="card note warn"><b><i class="fa-solid fa-right-left"></i> להעביר את ניהול הכניסה לכאן</b><p>כרגע רשימת תעודות הזהות והמיילים מנוהלת בלוח המערכות ובגיליון המיילים. לחיצה אחת מעתיקה אותה לכאן, ומאותו רגע מוסיפים, מעדכנים ומסירים אנשי צוות רק מהמסך הזה. לוח המערכות עצמו לא משתנה.</p><div><button type="button" class="btn" data-act="ttimport">ייבוא רשימת הצוות</button></div></div>' : "") +
     (sug.length ? '<div class="card note"><b><i class="fa-solid fa-wand-magic-sparkles"></i> ' + sug.length + ' מחנכים עוד לא משויכים לפי מערכת השעות</b><p>שיוך לקבוצת "מחנכים" ולבית של הכיתה שלהם. הפעולה רק מוסיפה שיוכים.</p><div><button type="button" class="btn ghost" data-act="suggest">שיוך אוטומטי</button></div></div>' : "");
@@ -41,18 +55,19 @@ function topHtml() {
 function chipsHtml() {
   const ps = people(), n = f => ps.filter(f).length;
   return pressed("flt", [{id: "", label: "הכל " + ps.length}, ...groups().map(g => ({id: g.id, label: g.label + " " + n(p => p.groups.includes(g.id))})),
-    {id: "!none", label: "בלי שיוך " + n(p => !p.groups.length)}, ...(authOn() ? [{id: "!login", label: "לא יכולים להיכנס " + n(p => !loginState(p).ok)}] : [])], V.flt);
+    {id: "!none", label: "בלי שיוך " + n(p => !p.groups.length)}, ...(curVer() !== PUB ? [{id: "!chg", label: "שינויים בגרסה " + n(p => personChanges(p).length)}] : []), ...(authOn() ? [{id: "!login", label: "לא יכולים להיכנס " + n(p => !loginState(p).ok)}] : [])], V.flt);
 }
+const chgBadge = p => { const c = personChanges(p); return c.length ? ' <span class="vchg" title="' + esc(c.join(" · ")) + '"><i class="fa-solid fa-code-branch"></i> שינוי</span>' : ""; };
 function listHtml() {
   const list = shown(), gs = groups(), on = authOn();
   if (!list.length) return empty("לא נמצאו אנשי צוות", V.q || V.flt ? "לנסות חיפוש או סינון אחר." : "");
   const st = p => { const s = loginState(p); return on || p.off ? '<span class="st' + (s.ok ? " ok" : "") + '"><i class="fa-solid ' + (s.ok ? "fa-circle-check" : p.off ? "fa-ban" : "fa-circle-exclamation") + '"></i> ' + esc(s.text) + "</span>" : ""; };
   const role = p => roleLabel(authOf(p.uid).role || p.role) || "";
   if (V.mode === "table") return '<div class="tablewrap"><table class="grid"><thead><tr><th>שם</th><th>טלפון</th>' + (on ? "<th>מייל</th>" : "") + "<th>תפקיד</th>" + (on ? "<th>כניסה</th>" : "") + gs.map(g => '<th class="g">' + esc(g.label) + "</th>").join("") + "</tr></thead><tbody>" +
-    list.map(p => '<tr data-uid="' + esc(p.uid) + '"' + (p.off ? ' class="off"' : "") + '><th><button type="button" class="name" data-act="edit" title="עריכת הפרטים">' + esc(p.full) + "</button></th>" +
+    list.map(p => '<tr data-uid="' + esc(p.uid) + '"' + (p.off ? ' class="off"' : "") + '><th><button type="button" class="name" data-act="edit" title="עריכת הפרטים">' + esc(p.full) + "</button>" + chgBadge(p) + "</th>" +
       '<td dir="ltr">' + esc(p.phone) + "</td>" + (on ? '<td dir="ltr">' + esc(authOf(p.uid).email || "") + "</td>" : "") + "<td>" + esc(role(p)) + "</td>" + (on ? "<td>" + st(p) + "</td>" : "") +
       gs.map(g => '<td class="g"><input type="checkbox" data-grp="' + esc(g.id) + '" aria-label="' + esc(p.full + " - " + g.label) + '"' + (p.groups.includes(g.id) ? " checked" : "") + "></td>").join("") + "</tr>").join("") + "</tbody></table></div>";
-  return '<div class="cards">' + list.map(p => '<button type="button" class="item' + (p.off ? " off" : "") + '" data-uid="' + esc(p.uid) + '" data-act="edit">' + avatar(p) + "<div><b>" + esc(p.full) + '</b><div class="tags">' + (tags(p.groups) || '<span class="none">בלי שיוך</span>') + "</div>" +
+  return '<div class="cards">' + list.map(p => '<button type="button" class="item' + (p.off ? " off" : "") + '" data-uid="' + esc(p.uid) + '" data-act="edit">' + avatar(p) + "<div><b>" + esc(p.full) + "</b>" + chgBadge(p) + '<div class="tags">' + (tags(p.groups) || '<span class="none">בלי שיוך</span>') + "</div>" +
     '<span dir="ltr">' + esc([p.phone, authOf(p.uid).email].filter(Boolean).join(" · ")) + "</span>" + st(p) + '</div><i class="fa-solid fa-pen go"></i></button>').join("") + "</div>";
 }
 function extraHtml() {
@@ -90,7 +105,7 @@ function render() {
       '<details class="menu"><summary class="btn ghost"><i class="fa-solid fa-file-excel"></i> אקסל</summary><div><button type="button" data-act="xlsx"><i class="fa-solid fa-download"></i> ייצוא לאקסל (xlsx)</button><button type="button" data-act="csv"><i class="fa-solid fa-download"></i> ייצוא ל-CSV</button><button type="button" data-act="pick"><i class="fa-solid fa-upload"></i> ייבוא מקובץ…</button>' +
       '<p class="hint">מייצאים, ממלאים טלפונים ומיילים באקסל, ומייבאים חזרה. לפני השמירה מוצגת רשימת השינויים.</p></div></details>' +
       '<button type="button" class="btn ghost" data-act="link"><i class="fa-solid fa-link"></i> קישור לעדכון פרטים</button><button type="button" class="btn ghost" data-act="groups"><i class="fa-solid fa-layer-group"></i> קבוצות</button><button type="button" class="btn" data-act="new"><i class="fa-solid fa-user-plus"></i> איש צוות חדש</button></div>' +
-      '<div class="chips" id="chips" role="group" aria-label="סינון"></div><p class="hint" id="count"></p><div id="list"></div><div id="extra" class="stack"></div><input type="file" id="file" accept=".xlsx,.csv,text/csv" hidden>';
+      '<div class="chips" id="chips" role="group" aria-label="סינון"></div><p class="hint" id="count"></p><div id="list"></div><div id="extra" class="stack"></div><input type="file" id="file" accept=".xlsx,.csv,text/csv" hidden><input type="file" id="vfile" accept=".json,application/json" hidden>';
     refresh();
   }
 }
@@ -111,6 +126,8 @@ el.addEventListener("click", async e => {
   else if (act === "new") editPerson("");
   else if (act === "groups") editGroups();
   else if (act === "link") copyLink(b);
+  else if (act === "vupload") $("vfile").click();
+  else if (act === "vdel") { const v = verData(curVer()); if (confirm("למחוק את הטיוטה \"" + v.name + "\" מהמאגר?\nאפשר להעלות אותה שוב מהקובץ.") && await tryDo(() => deleteVersion(v.id))) { S.ver = PUB; ls("guVer", PUB); refresh(); } }
   else if (act === "papprove" || act === "preject") {
     const req = pendingList().find(x => x.uid === b.closest("[data-uid]").dataset.uid); if (!req) return;
     if (act === "preject") { if (confirm("לדחות ולמחוק את הבקשה של " + req.name + "?")) tryDo(() => rejectPending(req)); }
@@ -136,6 +153,14 @@ el.addEventListener("change", async e => {
   if (t.dataset.grp) { const tr = t.closest("[data-uid]"), ok = await tryDo(() => saveStaff(person(tr.dataset.uid), {groups: [...tr.querySelectorAll("[data-grp]")].filter(x => x.checked).map(x => x.dataset.grp)})); if (!ok) refresh(); }
   else if (t.dataset.alias && t.value) { await tryDo(() => setAlias(t.dataset.alias, t.value)); t.blur(); refresh(); }
   else if (t.id === "file" && t.files[0]) { const f = t.files[0]; t.value = ""; importFile(f); }
+  else if (t.id === "versel") { S.ver = t.value; ls("guVer", t.value); V.flt = V.flt === "!chg" && t.value === PUB ? "" : V.flt; refresh(); }
+  else if (t.id === "vfile" && t.files[0]) {
+    const f = t.files[0]; t.value = "";
+    let obj; try { obj = JSON.parse(await f.text()); } catch (err) { return alert("הקובץ לא נקרא. צריך את קובץ הגרסאות (json) שהתקבל מקלוד."); }
+    const names = (obj.versions || []).map(v => v.name).join(", ");
+    if (!confirm("להעלות למאגר את הגרסאות: " + names + "?\nהן נשמרות במאגר שרק ההנהלה קוראת. שום דבר לא מתפרסם למורים.")) return;
+    let n = 0; if (await tryDo(async () => { n = await saveVersions(obj); })) { const d = (obj.versions || []).find(v => v.status !== "published"); if (d) { S.ver = String(d.id); ls("guVer", S.ver); } alert("הועלו " + n + " גרסאות."); refresh(); }
+  }
 });
 el.addEventListener("input", e => { if (e.target.id === "sq") { V.q = e.target.value; refresh(); } });
 document.addEventListener("click", e => { for (const m of document.querySelectorAll("details.menu[open]")) if (!m.contains(e.target)) m.open = false; });

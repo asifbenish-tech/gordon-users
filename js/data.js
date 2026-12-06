@@ -35,6 +35,9 @@ export function loginState(p) {
 export function people() {
   const m = new Map();
   for (const n of Object.keys((S.T && S.T.teachers) || {})) m.set(uidOf(n), {uid: uidOf(n), name: n, groups: [], off: false});
+  // מורים שמופיעים רק בגרסת מערכת אחרת (טיוטה) - למשל מורה חדשה
+  const vt = S.ver && S.versions && S.versions[S.ver] ? S.versions[S.ver].teachers || {} : {};
+  for (const n of Object.keys(vt)) if (!m.has(uidOf(n))) m.set(uidOf(n), {uid: uidOf(n), name: n, groups: [], off: false});
   for (const d of S.staff || []) if (d.removed) m.delete(d.id); else m.set(d.id, {uid: d.id, name: d.name || nameOf(d.id), groups: (d.groups || []).filter(groupLabel), off: !!d.off, fullSet: d.full || "", aliases: d.aliases || [], role: d.role || "", phone: d.phone || ""});
   return [...m.values()].map(p => Object.assign({aliases: [], fullSet: "", role: "", phone: ""}, p, {full: p.fullSet || fullName(p.name)})).sort((a, b) => heSort(a.full, b.full));
 }
@@ -94,6 +97,8 @@ export function startData() {
       watch("meta", l => { S.groupsDoc = (l || []).find(x => x.id === "groups") || {}; changed(); });
       watch("pending", l => { S.pending = (l || []).sort((a, b) => (a.at || 0) - (b.at || 0)); changed(); });
       // אילוצים ומשרה - משותף עם לוח המערכות (js/cons.js). אם הכללים עוד לא כוללים את האוסף: הודעה בחלון, לא שגיאה
+      // גרסאות מערכת (טיוטות) - הנהלה בלבד. data = JSON כמחרוזת (Firestore לא שומר רשימות בתוך רשימות)
+      watch("ttversions", (l, err) => { if (err) { S.versionsErr = true; changed(); return; } S.versions = {}; for (const x of l || []) { let d = {}; try { d = JSON.parse(x.data || "{}"); } catch (e) {} S.versions[x.id] = Object.assign({id: x.id, name: x.name, status: x.status, at: x.at, built: x.built}, d); } changed(); });
       watch("tcons", (l, err) => { if (err) { S.tconsErr = true; changed(); return; } S.tconsErr = false; S.tcons = {}; for (const x of l || []) S.tcons[x.id] = x; changed(); });
       loadSources();
     }
@@ -115,6 +120,18 @@ export const saveGroups = list => put("meta", "groups", {list});
 // אילוצים ומשרה (tcons/<uid>): רשומה מלאה; כשהיא זהה ללוח המערכות - נמחקת (אין מסמך = כמו בלוח)
 export const saveCons = (p, rec) => put("tcons", p.uid, Object.assign({name: p.name, at: Date.now(), by: S.user.uid}, rec));
 export const resetCons = p => del("tcons", p.uid);
+// קובץ גרסאות מהלוח (version_export.py): {kind: "gordon-ttversions", versions: [{id, name, status, at, built, teachers, full_names, constraints}]}
+export async function saveVersions(obj) {
+  if (!obj || obj.kind !== "gordon-ttversions" || !Array.isArray(obj.versions)) throw "זה לא קובץ גרסאות של לוח המערכות.";
+  for (const v of obj.versions) {
+    const data = JSON.stringify({teachers: v.teachers || {}, full_names: v.full_names || {}, constraints: v.constraints || {}});
+    if (data.length > 900000) throw "הגרסה \"" + v.name + "\" גדולה מדי לשמירה.";
+    if (/\b\d{9}\b/.test(data)) throw "בקובץ יש מספר בן 9 ספרות - לא נשמר (אסור ת\"ז בגרסאות).";
+    await put("ttversions", String(v.id), {name: v.name || v.id, status: v.status || "draft", at: v.at || "", built: v.built || "", data});
+  }
+  return obj.versions.length;
+}
+export const deleteVersion = id => del("ttversions", id);
 // בקשת עדכון עצמי: אישור כותב את המייל (staffAuth) ואת הטלפון והקבוצות (staff), ומוחק את הבקשה. דחייה רק מוחקת.
 export const pendingList = () => S.pending || [];
 export async function approvePending(req) {

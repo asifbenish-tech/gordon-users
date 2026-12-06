@@ -2,7 +2,7 @@
 import {S} from "./state.js";
 import {esc, uidOf, rid, validId, validMail, normPhone} from "./util.js";
 import {groups, people, person, authOn, authOf, hashOwner, loginState, ROLES, saveStaff, saveAuth, saveGroups, removePerson, saveCons, resetCons} from "./data.js";
-import {schedHtml, consFormHtml, readCons, sameAsBoard, consDoc} from "./cons.js";
+import {schedHtml, consFormHtml, readCons, sameAsBoard, consDoc, personChanges, curVer, verData, PUB} from "./cons.js";
 import {idHash} from "./auth.js";
 import {field, openDlg, closeDlg, tryDo} from "./ui.js";
 
@@ -19,7 +19,8 @@ export function editPerson(uid) {
     (me ? "" : field("תפקיד", roleSel(a.role || p.role), "רק \"הנהלה\" רואה את האפליקציה הזו ומנהל את הצוות.")) +
     '<p class="hint">תעודת הזהות היא המזהה של איש הצוות בכל המערכות. היא נשמרת במאגר הפרטי (רק ההנהלה והשרתים רואים), לא בגיט ולא בקבצים ציבוריים. ' +
     'למחוק את השדה = להשאיר את מה שרשום.</p>';
-  const html = '<form id="pf" novalidate>' +
+  const vnote = isNew || curVer() === PUB ? "" : '<div class="card note vnote"><b><i class="fa-solid fa-code-branch"></i> ' + esc(verData(curVer()).name) + " - מה משתנה מול המפורסמת</b>" + (personChanges(p).length ? "<ul>" + personChanges(p).map(x => "<li>" + esc(x) + "</li>").join("") + "</ul>" : "<p>אין שינוי.</p>") + "</div>";
+  const html = '<form id="pf" novalidate>' + vnote +
     (isNew ? field("שם קצר (המזהה)", '<input name="name" required maxlength="40" placeholder="למשל: רותי">', "השם שמזהה את האדם בכל האפליקציות. אם הוא מופיע בלוח המערכות - אותו שם בדיוק. אי אפשר לשנות אחר כך.")
       : '<p class="hint">המזהה (השם בלוח המערכות): <b>' + esc(p.name) + "</b></p>") +
     '<div class="two">' + field("שם מלא", '<input name="full" maxlength="50" value="' + esc(p.full) + '">') +
@@ -27,7 +28,7 @@ export function editPerson(uid) {
     '<fieldset class="aud"><legend>שיוך (אפשר לסמן כמה)</legend>' + groups().map(g => '<label class="pill"><input type="checkbox" name="grp" value="' + esc(g.id) + '"' + (p.groups.includes(g.id) ? " checked" : "") + "><span>" + esc(g.label) + "</span></label>").join("") + "</fieldset>" +
     field("כינויים באפליקציות אחרות (מופרדים בפסיק)", '<input name="aliases" maxlength="200" value="' + esc(p.aliases.join(", ")) + '" placeholder="למשל: רותי כ, רות כהן">') +
     login +
-    (isNew ? "" : '<details class="sec"><summary><i class="fa-solid fa-calendar-week"></i> המערכת השבועית</summary>' + schedHtml(p) + "</details>" +
+    (isNew ? "" : '<details class="sec"' + (curVer() !== PUB && personChanges(p).length ? " open" : "") + '><summary><i class="fa-solid fa-calendar-week"></i> המערכת השבועית</summary>' + schedHtml(p) + "</details>" +
       '<details class="sec" id="consec"' + (consDoc(p.uid) ? " open" : "") + '><summary><i class="fa-solid fa-sliders"></i> אילוצים ומשרה <small>(משותף עם לוח המערכות)</small></summary>' + consFormHtml(p) + "</details>") +
     (isNew || me ? "" : '<label class="check"><input type="checkbox" name="off"' + (p.off ? " checked" : "") + "> חסימת כניסה (מיידית, גם במכשיר שכבר מחובר)</label>") +
     '<div class="dfoot">' + (isNew || me ? "" : '<button type="button" class="btn danger" id="prm">הסרה מהצוות</button>') + '<span class="grow"></span><button type="button" class="btn ghost" data-close>ביטול</button><button class="btn" id="psave">' + (isNew ? "הוספה" : "שמירה") + "</button></div></form>";

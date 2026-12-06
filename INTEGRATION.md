@@ -72,6 +72,7 @@ const groups = ((await Fs.getDoc(Fs.doc(db, "meta", "groups"))).data() || {}).li
 | | `off?` | `true` = חסום. הכללים כבר חוסמים אותו מקריאה; להציג לו "אין גישה". |
 | | `removed?` | `true` = הוסר מהצוות ("מצבה"). **לדלג עליו בכל רשימה.** |
 | `meta/groups` | `list: [{id, label}]` | רשימת הקבוצות. אם המסמך לא קיים: חמש קבוצות ברירת המחדל (`DEFAULT_GROUPS` ב-`js/config.js`). |
+| `ttversions/<id>` | `name, status, at, built, data` (JSON: teachers, full_names, constraints) | **הנהלה בלבד.** גרסאות מערכת (טיוטות לפני פרסום) לבחירה בניהול הצוות. |
 | `tcons/<uid>` | `name, off, unavail, tcons, maxdays, quota, maxq, note, at, by` | **הנהלה בלבד.** אילוצים ומשרה שהמנהל קבע, משותף עם לוח המערכות. אין מסמך = כמו ב-`timetable.json` (`constraints`). |
 | `staffAuth/<uid>` | `name, tz, h: [גיבובי ת"ז], email, role` | **הנהלה ושרתים בלבד.** אפליקציה רגילה לא קוראת אותו. `tz` = ת"ז, 9 ספרות עם אפסים מובילים. המייל והת"ז לא גלויים לצוות. |
 

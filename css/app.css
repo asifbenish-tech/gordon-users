@@ -246,3 +246,13 @@ table.wk .cb input{width:20px;height:20px}
 .cstate.ok{border-inline-start:4px solid #2e7d32}.cstate.warn{border-inline-start:4px solid #e65100}.cstate.bad{border-inline-start:4px solid #b3261e}
 label.du{display:inline-flex;flex-direction:column;gap:.15rem;margin-inline-end:.6rem;font-size:.88rem}
 details.sec h4{margin:.8rem 0 .2rem}
+/* גרסאות מערכת */
+.verbar{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .8rem;padding:.7rem 1rem}
+.verbar label{font-weight:700}
+.verbar select{font:inherit;padding:.35rem .6rem;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--text);min-height:40px}
+.verbar .hint{margin:0}
+.vchg{display:inline-flex;align-items:center;gap:.25rem;font-size:.78rem;font-weight:700;color:#b4510a;background:#fff1e0;border-radius:999px;padding:.05rem .5rem;margin-inline-start:.35rem;white-space:nowrap}
+.vnote ul{margin:.3rem 0 0;padding-inline-start:1.2rem}
+table.wk td.chg{outline:2px solid #e65100;outline-offset:-2px}
+table.wk .was{display:block;font-size:.72rem;color:#b3261e;text-decoration:line-through}
+table.kv{border-collapse:collapse;margin:.3rem 0}table.kv th{text-align:right;padding:.2rem .6rem .2rem 1rem;color:var(--muted);font-weight:500}table.kv td{padding:.2rem 0}
