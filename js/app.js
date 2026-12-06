@@ -140,6 +140,14 @@ el.addEventListener("change", async e => {
 el.addEventListener("input", e => { if (e.target.id === "sq") { V.q = e.target.value; refresh(); } });
 document.addEventListener("click", e => { for (const m of document.querySelectorAll("details.menu[open]")) if (!m.contains(e.target)) m.open = false; });
 $("out").onclick = signOut;
+// קישור ישיר לאיש צוות (#p=<uid>) - למשל מלוח המערכות: נפתח החלון שלו ברגע שהנתונים נטענו
+let deep = (location.hash.match(/^#p=(t_[0-9a-f]+)$/) || [])[1] || "";
+function deepLink() {
+  if (!deep || !isAdmin() || !S.staff || !S.T) return;
+  const uid = deep; deep = ""; history.replaceState(null, "", location.pathname + location.search);
+  if (people().some(p => p.uid === uid)) editPerson(uid);
+}
 onChange(render);
+onChange(deepLink);
 render();
 initAuth();
