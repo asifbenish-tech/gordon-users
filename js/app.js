@@ -38,9 +38,9 @@ function pendingHtml() {
 function verHtml() {
   const list = versionList(), cur = curVer(), n = cur === PUB ? 0 : people().filter(p => personChanges(p).length).length;
   return '<div class="card verbar"><label for="versel"><i class="fa-solid fa-code-branch"></i> גרסת המערכת</label>' +
-    '<select id="versel">' + list.map(v => '<option value="' + esc(v.id) + '"' + (v.id === cur ? " selected" : "") + ">" + esc(v.name) + (v.id === PUB ? " (מה שהמורים רואים)" : v.id === workVer() ? " (בעבודה)" : "") + "</option>").join("") + "</select>" +
+    '<select id="versel">' + list.map(v => '<option value="' + esc(v.id) + '"' + (v.id === cur ? " selected" : "") + ">" + esc(v.name) + (v.id === PUB ? " (מה שהמורים רואים)" : v.id === workVer() ? " (בעבודה)" : v.status === "experiment" ? " (ניסוי)" : "") + "</option>").join("") + "</select>" +
     (cur === PUB ? '<span class="hint">' + (list.length > 1 ? "אפשר לבחור גרסה בעבודה ולראות מה משתנה לכל איש צוות." : "אין עדיין גרסה בעבודה.") + "</span>"
-      : '<span class="hint">טיוטה - רק ההנהלה רואה אותה. ' + n + " אנשי צוות עם שינויים.</span>") +
+      : '<span class="hint">' + (verData(cur).status === "experiment" ? "ניסוי - לצפייה בלבד" : "טיוטה") + " - רק ההנהלה רואה אותה. " + n + " אנשי צוות עם שינויים.</span>") +
     '<span class="grow"></span><button type="button" class="btn ghost small" data-act="vupload"><i class="fa-solid fa-upload"></i> העלאת קובץ גרסאות…</button>' +
     (cur !== PUB ? '<button type="button" class="btn ghost small" data-act="vdel" title="מחיקת הטיוטה מהמאגר"><i class="fa-solid fa-trash-can"></i></button>' : "") +
     (S.versionsErr ? '<p class="err">אין עדיין גישה לגרסאות במאגר - צריך לעדכן את כללי ההרשאות.</p>' : "") + "</div>";

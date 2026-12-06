@@ -26,7 +26,8 @@ export function verData(id) {
   return {id, name: d.name, status: d.status, sched: d.teachers || {}, cons: d.constraints || {}};
 }
 // הגרסה שבעבודה = הטיוטה האחרונה (ואם אין טיוטות - המפורסמת). רק בה עורכים אילוצים, כדי שיהיה ברור על מה השינוי חל.
-export const workVer = () => { const l = versionList(); return l.length > 1 ? l[1].id : PUB; };
+// גרסת "ניסוי" (status: experiment) - לצפייה בלבד, לא הופכת לגרסה שבעבודה
+export const workVer = () => { const d = versionList().find(v => v.id !== PUB && v.status !== "experiment"); return d ? d.id : PUB; };
 export const canEditCons = () => curVer() === workVer();
 
 export const consBase = (name, ver) => verData(ver || workVer()).cons[name] || null;
