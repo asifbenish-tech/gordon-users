@@ -1,7 +1,8 @@
 // חלונות העריכה: איש צוות (קיים / חדש) ורשימת הקבוצות.
 import {S} from "./state.js";
 import {esc, uidOf, rid, validId, validMail, normPhone} from "./util.js";
-import {groups, people, person, authOn, authOf, hashOwner, loginState, ROLES, saveStaff, saveAuth, saveGroups, removePerson} from "./data.js";
+import {groups, people, person, authOn, authOf, hashOwner, loginState, ROLES, saveStaff, saveAuth, saveGroups, removePerson, saveCons, resetCons} from "./data.js";
+import {schedHtml, consFormHtml, readCons, sameAsBoard, consDoc} from "./cons.js";
 import {idHash} from "./auth.js";
 import {field, openDlg, closeDlg, tryDo} from "./ui.js";
 
@@ -26,6 +27,8 @@ export function editPerson(uid) {
     '<fieldset class="aud"><legend>שיוך (אפשר לסמן כמה)</legend>' + groups().map(g => '<label class="pill"><input type="checkbox" name="grp" value="' + esc(g.id) + '"' + (p.groups.includes(g.id) ? " checked" : "") + "><span>" + esc(g.label) + "</span></label>").join("") + "</fieldset>" +
     field("כינויים באפליקציות אחרות (מופרדים בפסיק)", '<input name="aliases" maxlength="200" value="' + esc(p.aliases.join(", ")) + '" placeholder="למשל: רותי כ, רות כהן">') +
     login +
+    (isNew ? "" : '<details class="sec"><summary><i class="fa-solid fa-calendar-week"></i> המערכת השבועית</summary>' + schedHtml(p) + "</details>" +
+      '<details class="sec" id="consec"' + (consDoc(p.uid) ? " open" : "") + '><summary><i class="fa-solid fa-sliders"></i> אילוצים ומשרה <small>(משותף עם לוח המערכות)</small></summary>' + consFormHtml(p) + "</details>") +
     (isNew || me ? "" : '<label class="check"><input type="checkbox" name="off"' + (p.off ? " checked" : "") + "> חסימת כניסה (מיידית, גם במכשיר שכבר מחובר)</label>") +
     '<div class="dfoot">' + (isNew || me ? "" : '<button type="button" class="btn danger" id="prm">הסרה מהצוות</button>') + '<span class="grow"></span><button type="button" class="btn ghost" data-close>ביטול</button><button class="btn" id="psave">' + (isNew ? "הוספה" : "שמירה") + "</button></div></form>";
 
@@ -49,14 +52,19 @@ export function editPerson(uid) {
         const patch = {full: v("full"), phone: normPhone(v("phone")), groups: fd.getAll("grp").map(String), aliases: v("aliases").split(",").map(x => x.trim()).filter(Boolean)};
         if (isNew) Object.assign(patch, {off: false, removed: false}); else if (!me) patch.off = off;
         await saveStaff(t, patch);
+        // אילוצים ומשרה: נשמר רק אם שונה ממה שכבר בתוקף; זהה ללוח = מוחקים את הרשומה
+        const rec = isNew ? null : readCons(f, t);
+        if (rec) { const d = consDoc(t.uid); if (sameAsBoard(t, rec)) { if (d) await resetCons(t); } else if (!d || JSON.stringify(Object.assign({}, d, {at: 0, by: ""})) !== JSON.stringify(Object.assign({}, d, rec, {at: 0, by: ""}))) await saveCons(t, rec); }
         if (authOn()) await saveAuth(t, Object.assign({email}, fd.has("role") ? {role: v("role")} : {}, h ? {h: [h], tz: z} : {}));
       });
       if (ok) closeDlg(); else btn.disabled = false;
     };
     const rm = d.querySelector("#prm");
     if (rm) rm.onclick = async () => { if (confirm("להסיר את " + p.full + " מהצוות?\nהכניסה תיחסם והפרטים יימחקו. הודעות שכתב/ה יישארו.") && await tryDo(() => removePerson(p))) closeDlg(); };
+    const cr = d.querySelector("#creset");
+    if (cr) cr.onclick = async () => { if (confirm("לבטל את השינויים באילוצים של " + p.full + " ולחזור למה שבלוח המערכות?") && await tryDo(() => resetCons(p))) closeDlg(); };
     if (isNew) f.elements.name.focus();
-  });
+  }, !isNew);
 }
 
 export function editGroups() {

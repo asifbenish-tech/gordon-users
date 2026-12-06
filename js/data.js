@@ -77,7 +77,7 @@ export function loadSources() {
     const homes = {};   // מחנכ/ת -> {cls, house}: בסיס להצעת שיוך אוטומטית
     for (const lvl of [j.elementary || {}, j.junior || {}]) for (const [cls, v] of Object.entries(lvl)) if (v.home) homes[v.home] = {cls};
     for (const x of j.index || []) if (x.type === "house") for (const h of Object.values(homes)) if (x.classes.includes(h.cls)) h.house = x.id.split(":")[1];
-    S.T = {teachers: j.teachers, full: j.full_names, homes}; changed();
+    S.T = {teachers: j.teachers, full: j.full_names, homes, sched: j.teachers || {}, cons: j.constraints || {}}; changed();
   }).catch(() => {});
   fetch(DUTY_URL, {cache: "no-cache"}).then(r => r.json()).then(j => { S.duty = j; changed(); }).catch(() => {});
 }
@@ -93,6 +93,8 @@ export function startData() {
       watch("staffAuth", l => { if (!l) return; S.auth = {}; for (const x of l) S.auth[x.id] = x; changed(); });
       watch("meta", l => { S.groupsDoc = (l || []).find(x => x.id === "groups") || {}; changed(); });
       watch("pending", l => { S.pending = (l || []).sort((a, b) => (a.at || 0) - (b.at || 0)); changed(); });
+      // אילוצים ומשרה - משותף עם לוח המערכות (js/cons.js). אם הכללים עוד לא כוללים את האוסף: הודעה בחלון, לא שגיאה
+      watch("tcons", (l, err) => { if (err) { S.tconsErr = true; changed(); return; } S.tconsErr = false; S.tcons = {}; for (const x of l || []) S.tcons[x.id] = x; changed(); });
       loadSources();
     }
     changed();
@@ -110,6 +112,9 @@ export async function saveAuth(p, patch) {
 // הסרה מהצוות: המסמך נשאר כ"מצבה" חסומה (off + removed), כדי שמכשיר שעדיין מחובר ייחסם מיד ולא יירשם מחדש
 export const removePerson = p => Promise.all([put("staff", p.uid, {name: p.name, groups: [], off: true, removed: true}), del("staffAuth", p.uid), del("photos", p.uid), del("push", p.uid)]);
 export const saveGroups = list => put("meta", "groups", {list});
+// אילוצים ומשרה (tcons/<uid>): רשומה מלאה; כשהיא זהה ללוח המערכות - נמחקת (אין מסמך = כמו בלוח)
+export const saveCons = (p, rec) => put("tcons", p.uid, Object.assign({name: p.name, at: Date.now(), by: S.user.uid}, rec));
+export const resetCons = p => del("tcons", p.uid);
 // בקשת עדכון עצמי: אישור כותב את המייל (staffAuth) ואת הטלפון והקבוצות (staff), ומוחק את הבקשה. דחייה רק מוחקת.
 export const pendingList = () => S.pending || [];
 export async function approvePending(req) {

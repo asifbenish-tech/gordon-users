@@ -227,3 +227,22 @@ body.onb .view{max-width:560px}
 .form.wide{max-width:520px}
 .form.wide .aud{text-align:right}
 .bigico.ok{color:var(--green);background:color-mix(in srgb,var(--green) 13%,transparent)}
+/* המערכת השבועית + אילוצים ומשרה (js/cons.js) */
+details.sec{border:1px solid var(--line);border-radius:14px;padding:.2rem .9rem;margin:.8rem 0}
+details.sec>summary{cursor:pointer;font-weight:700;padding:.55rem 0;list-style-position:inside}
+details.sec>summary small{font-weight:400;color:var(--muted)}
+details.sec[open]>summary{margin-bottom:.3rem}
+.wkwrap{overflow-x:auto;margin:.3rem 0 .6rem}
+table.wk{border-collapse:collapse;width:100%;font-size:.85rem;table-layout:fixed}
+table.wk th,table.wk td{border:1px solid var(--line);padding:.3rem .25rem;text-align:center;vertical-align:middle}
+table.wk thead th{background:var(--bg)}
+table.wk tbody th{width:2.2rem;background:var(--bg)}
+table.wk td.on{background:var(--brand-soft)}
+table.wk td.sed{color:var(--muted);font-style:italic}
+table.wk.cg td.ev{background:var(--bg);color:var(--muted);font-size:.75rem}
+table.wk .cb{display:flex;justify-content:center;align-items:center;min-height:28px;cursor:pointer}
+table.wk .cb input{width:20px;height:20px}
+.cstate{padding:.45rem .7rem;border-radius:10px;background:var(--bg);font-size:.92rem}
+.cstate.ok{border-inline-start:4px solid #2e7d32}.cstate.warn{border-inline-start:4px solid #e65100}.cstate.bad{border-inline-start:4px solid #b3261e}
+label.du{display:inline-flex;flex-direction:column;gap:.15rem;margin-inline-end:.6rem;font-size:.88rem}
+details.sec h4{margin:.8rem 0 .2rem}

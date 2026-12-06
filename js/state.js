@@ -9,6 +9,8 @@ export const S = {
   groupsDoc: null,   // meta/groups
   pending: null,     // pending/*: בקשות עדכון עצמי שממתינות לאישור
   duty: null,        // לוח תורנות השמירה (מ-adgordon), לזיהוי שמות שלא שויכו
+  tcons: null,       // tcons/*: אילוצים ומשרה שנשמרו כאן (uid -> רשומה). אין רשומה = כמו בלוח המערכות
+  tconsErr: false,   // המאגר סירב לקרוא tcons (הכללים עוד לא עודכנו)
   err: ""
 };
 const subs = new Set();

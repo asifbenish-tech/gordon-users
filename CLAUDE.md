@@ -36,6 +36,7 @@ https://asifbenish-tech.github.io/gordon-users/
 | `js/auth.js` | כניסה: ת"ז -> גיבוב בדפדפן -> קוד במייל -> אסימון Firebase |
 | `js/app.js` | המסך הראשי: טבלה / כרטיסים, חיפוש, סינון, כפתורי הפעולה |
 | `js/edit.js` | חלונות העריכה: איש צוות (קיים / חדש), קבוצות |
+| `js/cons.js` | בחלון איש הצוות: "המערכת השבועית" (מ-`timetable.json`) ו"אילוצים ומשרה" (משותף עם לוח המערכות, ראו למטה) |
 | `js/excel.js` | ייצוא לקובץ וייבוא ממנו, עם תצוגה מקדימה של השינויים |
 | `js/xlsx.js` | קריאה וכתיבה של xlsx ו-CSV (עובד גם ב-Node, לבדיקות) |
 | `js/hash.js` | גיבוב הת"ז (משותף ל-`auth.js` ול-`onboard.js`) + כתובת עמוד העדכון העצמי |
@@ -61,3 +62,16 @@ https://asifbenish-tech.github.io/gordon-users/
 - `?demo=1` (או `?demo=empty` למאגר לפני ייבוא): בלי Firebase, שמות בדויים ב-localStorage. כל פיצ'ר צריך לעבוד גם בו (דרך `store.js`).
 - `node tests/xlsx.test.mjs` - כתיבה וקריאה חוזרת של xlsx ו-CSV.
 - בדיקת דפדפן: `python3 -m http.server` ואז מעבר על המסכים במצב הדגמה (Playwright).
+
+## אילוצים ומשרה - משותף עם לוח המערכות (gordon-timetable)
+
+- **מה שבלוח עכשיו:** `timetable.json` -> `constraints` (רשומה לכל מורה, נגזרת מקבצי המקור של הלוח: `cons_sync.current()`)
+  ו-`teachers` (המערכת השבועית). **מה שהמנהל רוצה:** `tcons/<uid>` במאגר, הנהלה בלבד.
+- **אין מסמך = בדיוק כמו בלוח.** שמירה שזהה ללוח מוחקת את המסמך. כך שני הצדדים תמיד מציגים אותו דבר.
+- הרשומה זהה לזו של `cons_sync.py` בלוח: `off` (ימי חופש), `unavail` ("יום,שעה"), `tcons` (max_hour, day_until, no_slots,
+  min_per_day, no_gaps, max_gap, no_last, max_days...), `maxdays`, `quota` (משרה), `maxq` (תקרה בפותר), `note`. שעה חסומה חדשה
+  נשמרת כ-`tcons.no_slots`; שעה שהייתה ב-`unavail` נשארת שם.
+- **שינוי כאן לא מזיז שיעור לבד.** הלוח קורא את `tcons` בבנייה הבאה (`cons_sync diff` -> הצעה -> היקף השפעה), ורק אחרי אישור
+  המנהל זה נכנס לקבצי המקור ולמערכת שהמורים רואים. אחרי הפרסום `timetable.json` מתעדכן, המסמך זהה ללוח ונמחק בשמירה הבאה.
+- כלל ההרשאות (ב-`adgordon/firestore.rules`): `match /tcons/{uid} { allow read, write: if admin(); }`. בלי הכלל החלון מציג
+  "צריך לעדכן את כללי ההרשאות" במקום שגיאה.
