@@ -2,7 +2,7 @@
 // המבנה מתועד ב-INTEGRATION.md; ההרשאות ב-adgordon/firestore.rules.
 import {S, changed} from "./state.js";
 import {watch, put, del} from "./store.js";
-import {DEFAULT_GROUPS, TT_URL, DUTY_URL, DEMO} from "./config.js";
+import {DEFAULT_GROUPS, TT_URL, DUTY_URL, DRAFTS_URL, DEMO} from "./config.js";
 import {DEMO_TT, DEMO_DUTY} from "./demo.js";
 import {uidOf, nameOf, heSort, norm} from "./util.js";
 
@@ -98,7 +98,7 @@ export function startData() {
       watch("pending", l => { S.pending = (l || []).sort((a, b) => (a.at || 0) - (b.at || 0)); changed(); });
       // אילוצים ומשרה - משותף עם לוח המערכות (js/cons.js). אם הכללים עוד לא כוללים את האוסף: הודעה בחלון, לא שגיאה
       // גרסאות מערכת (טיוטות) - הנהלה בלבד. data = JSON כמחרוזת (Firestore לא שומר רשימות בתוך רשימות)
-      watch("ttversions", (l, err) => { if (err) { S.versionsErr = true; changed(); return; } S.versions = {}; for (const x of l || []) { let d = {}; try { d = JSON.parse(x.data || "{}"); } catch (e) {} S.versions[x.id] = Object.assign({id: x.id, name: x.name, status: x.status, at: x.at, built: x.built}, d); } changed(); });
+      watch("ttversions", (l, err) => { if (err) { S.versionsErr = true; changed(); return; } S.versions = {}; for (const x of l || []) { let d = {}; try { d = JSON.parse(x.data || "{}"); } catch (e) {} S.versions[x.id] = Object.assign({id: x.id, name: x.name, status: x.status, at: x.at, built: x.built}, d); } changed(); if (!draftsTried) { draftsTried = true; pullDrafts(); } });
       watch("tcons", (l, err) => { if (err) { S.tconsErr = true; changed(); return; } S.tconsErr = false; S.tcons = {}; for (const x of l || []) S.tcons[x.id] = Object.assign({}, x, {tcons: decPairs(x.tcons)}); changed(); });
       loadSources();
     }
@@ -127,6 +127,24 @@ export const decPairs = tc => Object.fromEntries(Object.entries(tc || {}).map(([
   [k, Array.isArray(v) && v.length && v.every(x => typeof x === "string" && PAIR.test(x)) ? v.map(x => x.split(",").map(Number)) : v]));
 export const saveCons = (p, rec) => put("tcons", p.uid, Object.assign({name: p.name, at: Date.now(), by: S.user.uid}, rec, {tcons: encPairs(rec.tcons)}));
 export const resetCons = p => del("tcons", p.uid);
+// טיוטות מלוח המערכות - נמשכות לבד פעם אחת בכל כניסה של ההנהלה (אחרי שהגרסאות במאגר נטענו).
+// רק טיוטה חדשה יותר (at) מזו שבמאגר נשמרת; "המפורסמת" לא נשמרת (היא timetable.json). מחיקה - רק ידנית.
+let draftsTried = false;
+export async function pullDrafts() {
+  S.draftsPull = {busy: true}; changed();
+  try {
+    const r = await fetch(DRAFTS_URL + "?t=" + Date.now(), {cache: "no-store"});
+    if (r.status === 404) { S.draftsPull = {n: 0, none: true}; changed(); return 0; }
+    if (!r.ok) throw "HTTP " + r.status;
+    const obj = await r.json();
+    if (!obj || obj.kind !== "gordon-ttversions" || !Array.isArray(obj.versions)) throw "קובץ טיוטות לא תקין";
+    const fresh = obj.versions.filter(v => v && v.id && v.status !== "published" && String(v.id) !== "published" &&
+      (!(S.versions || {})[v.id] || String(S.versions[v.id].at || "") < String(v.at || "")));
+    if (fresh.length) await saveVersions({kind: obj.kind, versions: fresh});
+    S.draftsPull = {n: fresh.length, names: fresh.map(v => v.name || v.id), ids: fresh.map(v => String(v.id)), at: new Date().toLocaleTimeString("he-IL", {hour: "2-digit", minute: "2-digit"})};
+  } catch (e) { S.draftsPull = {err: String(e && e.message || e)}; }
+  changed(); return (S.draftsPull.n || 0);
+}
 // קובץ גרסאות מהלוח (version_export.py): {kind: "gordon-ttversions", versions: [{id, name, status, at, built, teachers, full_names, constraints}]}
 export async function saveVersions(obj) {
   if (!obj || obj.kind !== "gordon-ttversions" || !Array.isArray(obj.versions)) throw "זה לא קובץ גרסאות של לוח המערכות.";

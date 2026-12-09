@@ -12,6 +12,8 @@ export const FIREBASE = {
 export const ID_SALT = "gordon-lohot-2026";   // אותו מלח כמו בלוח המערכות ובאפליקציית הצוות
 // מקורות לקריאה בלבד: מערכת השעות (שמות מלאים, מחנכים) ולוח תורנות השמירה (שמות שלא זוהו)
 export const TT_URL = "https://raw.githubusercontent.com/asifbenish-tech/gordon-timetable/master/timetable.json";
+// טיוטות מלוח המערכות (version_export.py --drafts כותב לענף drafts): ההנהלה טוענת אותן לבד בכל כניסה, בלי קובץ
+export const DRAFTS_URL = "https://raw.githubusercontent.com/asifbenish-tech/gordon-timetable/drafts/ttversions.json";
 export const DUTY_URL = "https://asifbenish-tech.github.io/adgordon/data/duty.json";
 export const STAFF_APP = "https://asifbenish-tech.github.io/adgordon/";
 // מצב הדגמה: בלי שרת ובלי Firebase, נתוני דוגמה שנשמרים רק בדפדפן. ?demo=1, או ?demo=empty למאגר לפני ייבוא.

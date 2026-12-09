@@ -43,7 +43,16 @@ function verHtml() {
       : '<span class="hint">' + (verData(cur).status === "experiment" ? "ניסוי - לצפייה בלבד" : "טיוטה") + " - רק ההנהלה רואה אותה. " + n + " אנשי צוות עם שינויים.</span>") +
     '<span class="grow"></span><button type="button" class="btn ghost small" data-act="vupload"><i class="fa-solid fa-upload"></i> העלאת קובץ גרסאות…</button>' +
     (cur !== PUB ? '<button type="button" class="btn ghost small" data-act="vdel" title="מחיקת הטיוטה מהמאגר"><i class="fa-solid fa-trash-can"></i></button>' : "") +
-    (S.versionsErr ? '<p class="err">אין עדיין גישה לגרסאות במאגר - צריך לעדכן את כללי ההרשאות.</p>' : "") + "</div>";
+    (S.versionsErr ? '<p class="err">אין עדיין גישה לגרסאות במאגר - צריך לעדכן את כללי ההרשאות.</p>' : "") + draftsNote() + "</div>";
+}
+// מצב המשיכה האוטומטית של טיוטות מלוח המערכות
+function draftsNote() {
+  const d = S.draftsPull; if (!d) return "";
+  if (d.busy) return '<p class="hint"><i class="fa-solid fa-rotate"></i> בודק אם יש טיוטה חדשה בלוח המערכות…</p>';
+  if (d.err) return '<p class="hint">לא הצלחתי לבדוק טיוטות בלוח המערכות (' + esc(d.err) + ') - אפשר עדיין להעלות קובץ.</p>';
+  if (d.n) return '<p class="hint ok"><i class="fa-solid fa-check"></i> נטענו מלוח המערכות: ' + esc(d.names.join(", ")) + " (" + esc(d.at) + ")" +
+    (curVer() !== d.ids[d.ids.length - 1] ? ' <button type="button" class="btn ghost small" data-act="vshow" data-vid="' + esc(d.ids[d.ids.length - 1]) + '">הצגה</button>' : "") + "</p>";
+  return "";
 }
 function topHtml() {
   const sug = suggestGroups();
@@ -127,6 +136,7 @@ el.addEventListener("click", async e => {
   else if (act === "groups") editGroups();
   else if (act === "link") copyLink(b);
   else if (act === "vupload") $("vfile").click();
+  else if (act === "vshow") { S.ver = b.dataset.vid; ls("guVer", S.ver); refresh(); }
   else if (act === "vdel") { const v = verData(curVer()); if (confirm("למחוק את הטיוטה \"" + v.name + "\" מהמאגר?\nאפשר להעלות אותה שוב מהקובץ.") && await tryDo(() => deleteVersion(v.id))) { S.ver = PUB; ls("guVer", PUB); refresh(); } }
   else if (act === "papprove" || act === "preject") {
     const req = pendingList().find(x => x.uid === b.closest("[data-uid]").dataset.uid); if (!req) return;
