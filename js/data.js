@@ -99,7 +99,7 @@ export function startData() {
       // אילוצים ומשרה - משותף עם לוח המערכות (js/cons.js). אם הכללים עוד לא כוללים את האוסף: הודעה בחלון, לא שגיאה
       // גרסאות מערכת (טיוטות) - הנהלה בלבד. data = JSON כמחרוזת (Firestore לא שומר רשימות בתוך רשימות)
       watch("ttversions", (l, err) => { if (err) { S.versionsErr = true; changed(); return; } S.versions = {}; for (const x of l || []) { let d = {}; try { d = JSON.parse(x.data || "{}"); } catch (e) {} S.versions[x.id] = Object.assign({id: x.id, name: x.name, status: x.status, at: x.at, built: x.built}, d); } changed(); });
-      watch("tcons", (l, err) => { if (err) { S.tconsErr = true; changed(); return; } S.tconsErr = false; S.tcons = {}; for (const x of l || []) S.tcons[x.id] = x; changed(); });
+      watch("tcons", (l, err) => { if (err) { S.tconsErr = true; changed(); return; } S.tconsErr = false; S.tcons = {}; for (const x of l || []) S.tcons[x.id] = Object.assign({}, x, {tcons: decPairs(x.tcons)}); changed(); });
       loadSources();
     }
     changed();
@@ -118,7 +118,14 @@ export async function saveAuth(p, patch) {
 export const removePerson = p => Promise.all([put("staff", p.uid, {name: p.name, groups: [], off: true, removed: true}), del("staffAuth", p.uid), del("photos", p.uid), del("push", p.uid)]);
 export const saveGroups = list => put("meta", "groups", {list});
 // אילוצים ומשרה (tcons/<uid>): רשומה מלאה; כשהיא זהה ללוח המערכות - נמחקת (אין מסמך = כמו בלוח)
-export const saveCons = (p, rec) => put("tcons", p.uid, Object.assign({name: p.name, at: Date.now(), by: S.user.uid}, rec));
+// Firestore לא שומר רשימה בתוך רשימה: זוגות [יום, שעה] בתוך tcons (no_slots, busy_extra...) נשמרים כ-"יום,שעה"
+// ומפוענחים בקריאה, כך שכל שאר הקוד ממשיך לעבוד עם זוגות. (בלי זה כל שמירה של שעה חסומה נכשלה.)
+const PAIR = /^\d+,\d+$/;
+export const encPairs = tc => Object.fromEntries(Object.entries(tc || {}).map(([k, v]) =>
+  [k, Array.isArray(v) ? v.map(x => Array.isArray(x) ? x.join(",") : x) : v]));
+export const decPairs = tc => Object.fromEntries(Object.entries(tc || {}).map(([k, v]) =>
+  [k, Array.isArray(v) && v.length && v.every(x => typeof x === "string" && PAIR.test(x)) ? v.map(x => x.split(",").map(Number)) : v]));
+export const saveCons = (p, rec) => put("tcons", p.uid, Object.assign({name: p.name, at: Date.now(), by: S.user.uid}, rec, {tcons: encPairs(rec.tcons)}));
 export const resetCons = p => del("tcons", p.uid);
 // קובץ גרסאות מהלוח (version_export.py): {kind: "gordon-ttversions", versions: [{id, name, status, at, built, teachers, full_names, constraints}]}
 export async function saveVersions(obj) {

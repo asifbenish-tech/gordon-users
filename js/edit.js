@@ -52,10 +52,10 @@ export function editPerson(uid) {
         if (owner && owner !== t.uid) throw "תעודת הזהות הזו כבר רשומה אצל " + person(owner).full + ".";
         const patch = {full: v("full"), phone: normPhone(v("phone")), groups: fd.getAll("grp").map(String), aliases: v("aliases").split(",").map(x => x.trim()).filter(Boolean)};
         if (isNew) Object.assign(patch, {off: false, removed: false}); else if (!me) patch.off = off;
-        await saveStaff(t, patch);
-        // אילוצים ומשרה: נשמר רק אם שונה ממה שכבר בתוקף; זהה ללוח = מוחקים את הרשומה
+        // אילוצים ומשרה קודם (אם השמירה שלהם נכשלת - לא נשמר כלום, ולא חצי): נשמר רק אם שונה ממה שכבר בתוקף; זהה ללוח = מוחקים את הרשומה
         const rec = isNew ? null : readCons(f, t);
         if (rec) { const d = consDoc(t.uid); if (sameAsBoard(t, rec)) { if (d) await resetCons(t); } else if (!d || JSON.stringify(Object.assign({}, d, {at: 0, by: ""})) !== JSON.stringify(Object.assign({}, d, rec, {at: 0, by: ""}))) await saveCons(t, rec); }
+        await saveStaff(t, patch);
         if (authOn()) await saveAuth(t, Object.assign({email}, fd.has("role") ? {role: v("role")} : {}, h ? {h: [h], tz: z} : {}));
       });
       if (ok) closeDlg(); else btn.disabled = false;
