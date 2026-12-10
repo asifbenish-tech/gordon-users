@@ -13,6 +13,7 @@ export const S = {
   tconsErr: false,   // המאגר סירב לקרוא tcons (הכללים עוד לא עודכנו)
   versions: null,    // ttversions/*: גרסאות מערכת (טיוטות) {id: {name, status, teachers, constraints, ...}}
   versionsErr: false,
+  draftsPull: null,  // משיכת טיוטות מלוח המערכות: {busy} / {n, names, at} / {err} / {none}
   ver: (() => { try { return JSON.parse(localStorage.getItem("guVer")) || "published"; } catch (e) { return "published"; } })(),   // הגרסה המוצגת
   err: ""
 };
