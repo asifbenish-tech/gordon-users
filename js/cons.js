@@ -13,14 +13,16 @@ const EDIT = ["off", "unavail", "tcons", "maxdays", "quota", "maxq", "note"];
 
 // ---- גרסאות מערכת: "published" = מה שהמורים רואים (timetable.json); טיוטות = ttversions/<id> (הנהלה בלבד) ----
 export const PUB = "published";
+// שם המערכת המפורסמת מלוח המערכות (timetable.json -> name, למשל "מערכת אחרי חנוכה"); בלי שם - "המערכת המפורסמת"
+export const pubName = () => (S.T && S.T.name ? S.T.name + " (המפורסמת)" : "המערכת המפורסמת");
 export function versionList() {
   const ds = Object.values(S.versions || {}).filter(v => v.id !== PUB).sort((a, b) => String(b.at).localeCompare(String(a.at)));
-  return [{id: PUB, name: "המערכת המפורסמת", status: "published"}, ...ds];
+  return [{id: PUB, name: pubName(), status: "published"}, ...ds];
 }
 export const curVer = () => S.ver && S.ver !== PUB && (S.versions || {})[S.ver] ? S.ver : PUB;
 export function verData(id) {
   const V = S.versions || {}, pd = V[PUB], t = S.T || {}, has = o => o && Object.keys(o).length;
-  if (id === PUB || !V[id]) return {id: PUB, name: "המערכת המפורסמת", status: "published",
+  if (id === PUB || !V[id]) return {id: PUB, name: pubName(), status: "published",
     sched: has(t.sched) ? t.sched : (pd ? pd.teachers || {} : {}), cons: has(t.cons) ? t.cons : (pd ? pd.constraints || {} : {})};
   const d = V[id];
   return {id, name: d.name, status: d.status, sched: d.teachers || {}, cons: d.constraints || {}};

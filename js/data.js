@@ -80,7 +80,7 @@ export function loadSources() {
     const homes = {};   // מחנכ/ת -> {cls, house}: בסיס להצעת שיוך אוטומטית
     for (const lvl of [j.elementary || {}, j.junior || {}]) for (const [cls, v] of Object.entries(lvl)) if (v.home) homes[v.home] = {cls};
     for (const x of j.index || []) if (x.type === "house") for (const h of Object.values(homes)) if (x.classes.includes(h.cls)) h.house = x.id.split(":")[1];
-    S.T = {teachers: j.teachers, full: j.full_names, homes, sched: j.teachers || {}, cons: j.constraints || {}}; changed();
+    S.T = {teachers: j.teachers, full: j.full_names, homes, sched: j.teachers || {}, cons: j.constraints || {}, name: j.name || ""}; changed();
   }).catch(() => {});
   fetch(DUTY_URL, {cache: "no-cache"}).then(r => r.json()).then(j => { S.duty = j; changed(); }).catch(() => {});
 }
