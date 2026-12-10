@@ -21,6 +21,9 @@ export function editPerson(uid) {
     'למחוק את השדה = להשאיר את מה שרשום.</p>';
   const vnote = isNew || curVer() === PUB ? "" : '<div class="card note vnote"><b><i class="fa-solid fa-code-branch"></i> ' + esc(verData(curVer()).name) + " - מה משתנה מול המפורסמת</b>" + (personChanges(p).length ? "<ul>" + personChanges(p).map(x => "<li>" + esc(x) + "</li>").join("") + "</ul>" : "<p>אין שינוי.</p>") + "</div>";
   const html = '<form id="pf" novalidate>' + vnote +
+    // המערכת השבועית והאילוצים - ראשונים ופתוחים: זה מה שרוצים לראות כשפותחים איש צוות (בקשת המנהל 10.12)
+    (isNew ? "" : '<details class="sec" open><summary><i class="fa-solid fa-calendar-week"></i> המערכת השבועית · ' + esc(verData(curVer()).name) + '</summary>' + schedHtml(p) + "</details>" +
+      '<details class="sec" id="consec" open><summary><i class="fa-solid fa-sliders"></i> אילוצים ומשרה <small>(משותף עם לוח המערכות)</small></summary>' + consFormHtml(p) + "</details>") +
     (isNew ? field("שם קצר (המזהה)", '<input name="name" required maxlength="40" placeholder="למשל: רותי">', "השם שמזהה את האדם בכל האפליקציות. אם הוא מופיע בלוח המערכות - אותו שם בדיוק. אי אפשר לשנות אחר כך.")
       : '<p class="hint">המזהה (השם בלוח המערכות): <b>' + esc(p.name) + "</b></p>") +
     '<div class="two">' + field("שם מלא", '<input name="full" maxlength="50" value="' + esc(p.full) + '">') +
@@ -28,8 +31,6 @@ export function editPerson(uid) {
     '<fieldset class="aud"><legend>שיוך (אפשר לסמן כמה)</legend>' + groups().map(g => '<label class="pill"><input type="checkbox" name="grp" value="' + esc(g.id) + '"' + (p.groups.includes(g.id) ? " checked" : "") + "><span>" + esc(g.label) + "</span></label>").join("") + "</fieldset>" +
     field("כינויים באפליקציות אחרות (מופרדים בפסיק)", '<input name="aliases" maxlength="200" value="' + esc(p.aliases.join(", ")) + '" placeholder="למשל: רותי כ, רות כהן">') +
     login +
-    (isNew ? "" : '<details class="sec"' + (curVer() !== PUB && personChanges(p).length ? " open" : "") + '><summary><i class="fa-solid fa-calendar-week"></i> המערכת השבועית</summary>' + schedHtml(p) + "</details>" +
-      '<details class="sec" id="consec"' + (consDoc(p.uid) ? " open" : "") + '><summary><i class="fa-solid fa-sliders"></i> אילוצים ומשרה <small>(משותף עם לוח המערכות)</small></summary>' + consFormHtml(p) + "</details>") +
     (isNew || me ? "" : '<label class="check"><input type="checkbox" name="off"' + (p.off ? " checked" : "") + "> חסימת כניסה (מיידית, גם במכשיר שכבר מחובר)</label>") +
     '<div class="dfoot">' + (isNew || me ? "" : '<button type="button" class="btn danger" id="prm">הסרה מהצוות</button>') + '<span class="grow"></span><button type="button" class="btn ghost" data-close>ביטול</button><button class="btn" id="psave">' + (isNew ? "הוספה" : "שמירה") + "</button></div></form>";
 

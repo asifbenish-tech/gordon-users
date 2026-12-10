@@ -128,7 +128,7 @@ export const decPairs = tc => Object.fromEntries(Object.entries(tc || {}).map(([
 export const saveCons = (p, rec) => put("tcons", p.uid, Object.assign({name: p.name, at: Date.now(), by: S.user.uid}, rec, {tcons: encPairs(rec.tcons)}));
 export const resetCons = p => del("tcons", p.uid);
 // טיוטות מלוח המערכות - נמשכות לבד פעם אחת בכל כניסה של ההנהלה (אחרי שהגרסאות במאגר נטענו).
-// רק טיוטה חדשה יותר (at) מזו שבמאגר נשמרת; "המפורסמת" לא נשמרת (היא timetable.json). מחיקה - רק ידנית.
+// רק טיוטה חדשה יותר (at) מזו שבמאגר נשמרת. "המפורסמת" נשמרת רק כגיבוי לאילוצים שלה. מחיקה - רק ידנית.
 let draftsTried = false;
 export async function pullDrafts() {
   S.draftsPull = {busy: true}; changed();
@@ -138,9 +138,11 @@ export async function pullDrafts() {
     if (!r.ok) throw "HTTP " + r.status;
     const obj = await r.json();
     if (!obj || obj.kind !== "gordon-ttversions" || !Array.isArray(obj.versions)) throw "קובץ טיוטות לא תקין";
-    const fresh = obj.versions.filter(v => v && v.id && v.status !== "published" && String(v.id) !== "published" &&
-      (!(S.versions || {})[v.id] || String(S.versions[v.id].at || "") < String(v.at || "")));
-    if (fresh.length) await saveVersions({kind: obj.kind, versions: fresh});
+    const newer = v => v && v.id && (!(S.versions || {})[v.id] || String(S.versions[v.id].at || "") < String(v.at || ""));
+    const fresh = obj.versions.filter(v => newer(v) && v.status !== "published" && String(v.id) !== "published");
+    // "המפורסמת" מהקובץ: נשמרת רק כגיבוי לאילוצים (timetable.json במאסטר עוד בלי constraints) - לא מוצגת כטיוטה
+    const pub = obj.versions.filter(v => newer(v) && String(v.id) === "published");
+    if (fresh.length || pub.length) await saveVersions({kind: obj.kind, versions: pub.concat(fresh)});
     S.draftsPull = {n: fresh.length, names: fresh.map(v => v.name || v.id), ids: fresh.map(v => String(v.id)), at: new Date().toLocaleTimeString("he-IL", {hour: "2-digit", minute: "2-digit"})};
   } catch (e) { S.draftsPull = {err: String(e && e.message || e)}; }
   changed(); return (S.draftsPull.n || 0);
